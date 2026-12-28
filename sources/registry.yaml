@@ -1,0 +1,528 @@
+# =============================================================================
+# SOURCE DATABASE
+# =============================================================================
+# One flat list. Every source carries:
+#
+#   id            stable key, referenced by run manifests and yield tracking
+#   countries     which market it serves (a source can serve several)
+#   regions       province/state codes; empty means national
+#   industries    wood / glass / stone - a TAG, not a partition, so a government
+#                 newsroom is stored ONCE and serves all three
+#   access        fetch > api > search, best first. fetch and api are
+#                 deterministic; search is not, because the engine decides what
+#                 we see. Moving a source off 'search' is always an upgrade
+#   status        approved (used in runs) | candidate (found by discovery,
+#                 awaiting human approval) | retired
+#   tier          A queried every run | B alternate runs | C monthly
+#   rank          hand-set prior, lower queried first, default 50
+#   yield         runs queried, signals produced, date of the last one
+#
+# GOVERNANCE. Weekly runs read status: approved only. Discovery writes new finds
+# as status: candidate and they stay inert until approved, so the source set
+# cannot change without a human deciding it should.
+#
+# Every source here is a public website. This example registry is deliberately
+# small; a production set for one industry across two countries runs to 300+,
+# which is why tiering and yield tracking exist.
+# =============================================================================
+version: 1
+updated: '2026-10-05'
+brands:
+  own:
+  - BrandA
+  - BrandB
+  competitor:
+  - CompetitorX
+  - CompetitorY
+  - CompetitorZ
+industries:
+  wood:
+    enabled: true
+    naics:
+    - '337110'
+    - '337121'
+    - '337211'
+    - '321911'
+    - '321918'
+    keywords:
+    - cabinet
+    - millwork
+    - furniture
+    - casegoods
+    - panel
+    - veneer
+    - door
+    - window
+    - flooring
+  glass:
+    enabled: false
+    naics:
+    - '327211'
+    - '327215'
+    - '238150'
+    keywords:
+    - flat glass
+    - glazing
+    - insulated glass
+    - tempered glass
+    - curtain wall
+    notes: Schema ready; discovery not yet run for this sector.
+  stone:
+    enabled: false
+    naics:
+    - '327991'
+    - '423320'
+    - '238340'
+    keywords:
+    - countertop
+    - quartz
+    - engineered stone
+    - slab
+    notes: Schema ready. Silicosis regulation is a live compliance-led investment driver
+      in this sector.
+sources:
+- id: ca-regional-dev-pacific
+  name: Pacific Economic Development Canada
+  url: https://www.canada.ca/en/pacific-economic-development/news.html
+  domain: canada.ca
+  countries:
+  - CA
+  regions:
+  - BC
+  category: federal_funding
+  industries: &id001
+  - wood
+  - glass
+  - stone
+  access: fetch
+  status: approved
+  tier: A
+  rank: 2
+  signal_types:
+  - grant_award
+  - funding_program
+  queries:
+  - regional development agency investment in a manufacturer
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  look_for: Recipient name, municipality, amount, whether repayable, and the stated purpose.
+    'Equipment' or 'modernization' in the purpose is the buying signal.
+  rank_why: 'Regional development agencies are the highest-yield source class: they publish
+    the recipient, the amount and what the money is for.'
+- id: ca-regional-dev-prairies
+  name: Prairies Economic Development Canada
+  url: https://www.canada.ca/en/prairies-economic-development/news.html
+  domain: canada.ca
+  countries:
+  - CA
+  regions:
+  - AB
+  - SK
+  - MB
+  category: federal_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: A
+  rank: 2
+  signal_types:
+  - grant_award
+  - funding_program
+  queries:
+  - regional development agency investment in a manufacturer
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-regional-dev-southern-ontario
+  name: FedDev Ontario
+  url: https://feddev-ontario.canada.ca/en/news
+  domain: feddev-ontario.canada.ca
+  countries:
+  - CA
+  regions:
+  - 'ON'
+  category: federal_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: A
+  rank: 2
+  signal_types:
+  - grant_award
+  - funding_program
+  queries:
+  - regional development agency contribution to a manufacturer
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-regional-dev-quebec
+  name: Canada Economic Development for Quebec Regions
+  url: https://www.canada.ca/en/economic-development-quebec-regions/news.html
+  domain: canada.ca
+  countries:
+  - CA
+  regions:
+  - QC
+  category: federal_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: A
+  rank: 2
+  signal_types:
+  - grant_award
+  - funding_program
+  queries:
+  - contribution to a Quebec manufacturer
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-regional-dev-atlantic
+  name: Atlantic Canada Opportunities Agency
+  url: https://www.canada.ca/en/atlantic-canada-opportunities/news.html
+  domain: canada.ca
+  countries:
+  - CA
+  regions:
+  - ATL
+  category: federal_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: B
+  rank: 10
+  signal_types:
+  - grant_award
+  - funding_program
+  queries:
+  - agency investment in an Atlantic Canada manufacturer
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-prov-ontario
+  name: Ontario newsroom
+  url: https://news.ontario.ca
+  domain: news.ontario.ca
+  countries:
+  - CA
+  regions:
+  - 'ON'
+  category: state_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: A
+  rank: 3
+  signal_types:
+  - grant_award
+  - funding_program
+  - expansion
+  queries:
+  - province invests in a manufacturer; tariff or productivity support
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-prov-bc
+  name: British Columbia newsroom
+  url: https://news.gov.bc.ca
+  domain: news.gov.bc.ca
+  countries:
+  - CA
+  regions:
+  - BC
+  category: state_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: A
+  rank: 3
+  signal_types:
+  - grant_award
+  - funding_program
+  - expansion
+  queries:
+  - manufacturing jobs fund award naming equipment
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  notes: Provincial manufacturing funds frequently name equipment upgrades in the award
+    purpose, which is the strongest signal shape there is.
+- id: ca-prov-quebec-invest
+  name: Quebec investment agency newsroom
+  url: https://www.investquebec.com/quebec/en/about-us/news-room.html
+  domain: investquebec.com
+  countries:
+  - CA
+  regions:
+  - QC
+  category: state_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: A
+  rank: 3
+  signal_types:
+  - grant_award
+  - capital_investment
+  - expansion
+  queries:
+  - financement d'un fabricant de meubles, d'armoires ou de produits du bois
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-prov-alberta
+  name: Alberta newsroom
+  url: https://www.alberta.ca/newsroom
+  domain: alberta.ca
+  countries:
+  - CA
+  regions:
+  - AB
+  category: state_funding
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: B
+  rank: 50
+  signal_types:
+  - grant_award
+  - expansion
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-trade-press-a
+  name: National woodworking trade publication
+  url: https://outlet-a.example.com
+  domain: outlet-a.example.com
+  countries:
+  - CA
+  category: industry_press
+  industries:
+  - wood
+  access: fetch
+  status: approved
+  tier: A
+  rank: 1
+  signal_types:
+  - expansion
+  - capital_investment
+  - grant_award
+  queries:
+  - cabinet, millwork or furniture manufacturer expansion, new facility or equipment investment
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  look_for: Named company, city, dollar amount, square footage, the funding body and programme
+    name.
+  notes: Replace with the real publications for your market. Kept as an example domain here
+    so the registry contains no live site that would be scraped by anyone running the demo.
+  rank_why: 'Trade press is the highest-yield single source in practice, but it is also
+    the least authoritative: it reports what companies choose to announce. Government records
+    rank close behind and are stronger evidence.'
+- id: ca-trade-press-b
+  name: Regional woodworking news
+  url: https://outlet-b.example.com
+  domain: outlet-b.example.com
+  countries:
+  - CA
+  category: industry_press
+  industries:
+  - wood
+  access: fetch
+  status: approved
+  tier: A
+  rank: 4
+  signal_types:
+  - expansion
+  - capital_investment
+  - auction_closure
+  queries:
+  - plant expansion, groundbreaking or closure
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+- id: ca-job-board-federal
+  name: National job board
+  url: https://www.jobbank.gc.ca
+  domain: jobbank.gc.ca
+  countries:
+  - CA
+  category: hiring
+  industries: *id001
+  access: search
+  status: approved
+  tier: B
+  rank: 80
+  signal_types:
+  - hiring_cnc
+  queries:
+  - CNC operator or machine programmer postings by manufacturers
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  look_for: The EMPLOYER, not the role. Several postings from one company in one month is
+    the signal; a single posting is noise.
+  rank_why: Weakest signal type in the model, and the usual source of aggregate rows like
+    'operator roles, various' that the outcome validator cannot research. Capped and demoted
+    rather than removed.
+- id: ca-auctions-industrial
+  name: Industrial auctioneer
+  url: https://auctions.example.com
+  domain: auctions.example.com
+  countries:
+  - CA
+  category: auctions_and_used_equipment
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: B
+  rank: 30
+  signal_types:
+  - auction_closure
+  - selling_equipment
+  queries:
+  - plant liquidation or machinery auction - list the machine brands
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  look_for: Machine brands in the lot list. A competitor's brand at auction is a displacement
+    opportunity; one of ours changing hands is an install base to follow.
+- id: ca-machinery-association
+  name: Machinery distributors' association
+  url: https://association.example.com
+  domain: association.example.com
+  countries:
+  - CA
+  category: associations_and_events
+  industries:
+  - wood
+  access: fetch
+  status: approved
+  tier: C
+  rank: 60
+  signal_types:
+  - funding_program
+  queries:
+  - trade show dates, exhibitor list and machinery showcase
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  look_for: Show dates and the exhibitor list. A show four weeks out is the natural reason
+    to contact every open opportunity in that region.
+  notes: Reports as a market lever, never as a company lead.
+- id: ca-manufacturers-association
+  name: National manufacturers' association
+  url: https://manufacturers.example.com
+  domain: manufacturers.example.com
+  countries:
+  - CA
+  category: associations_and_events
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: C
+  rank: 75
+  signal_types:
+  - other
+  - funding_program
+  queries:
+  - survey on manufacturing investment intentions
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  notes: 'Context only. company_type: association caps its score at 0.15x, and context_company_types
+    keeps it out of the ranking entirely.'
+- id: us-federal-awards-api
+  name: Federal spending awards API
+  url: https://api.usaspending.gov
+  domain: api.usaspending.gov
+  countries:
+  - US
+  category: public_datasets
+  industries: *id001
+  access: api
+  status: approved
+  tier: A
+  rank: 5
+  signal_types:
+  - grant_award
+  - capital_investment
+  queries:
+  - federal awards to manufacturers by NAICS code
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  notes: Rank reflects potential, not delivered yield. Yield tracking will correct it either
+    way once runs accumulate.
+  rank_why: Authoritative and structured, but web search cannot reach a database. Needs
+    a real API client to earn this rank - a worked example of why `access` is tracked per
+    source.
+- id: us-state-commerce-newsrooms
+  name: State commerce and governor newsrooms
+  url: https://example.gov/newsroom
+  domain: example.gov
+  countries:
+  - US
+  category: facility_announcements
+  industries: *id001
+  access: search
+  status: approved
+  tier: A
+  rank: 1
+  signal_types:
+  - expansion
+  - capital_investment
+  - grant_award
+  queries:
+  - governor announces manufacturer jobs investment in [state]
+  - state commerce department press release manufacturer expansion
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  rank_why: The most important entry in this registry. Three consecutive US runs returned
+    nothing while the collector searched national trade press; one corrected state-newsroom
+    query surfaced a $120M / 400-job project and a $7.4M sawmill investment. Mid-size industrial
+    projects sit below national press threshold and live in state announcements instead.
+    It also sorts last alphabetically, so without an explicit rank a cold registry cuts
+    it from the budget - reproducing the exact failure it fixed.
+- id: us-layoff-notices
+  name: State WARN layoff notices
+  url: https://example.gov/warn
+  domain: example.gov
+  countries:
+  - US
+  category: distress
+  industries: *id001
+  access: fetch
+  status: approved
+  tier: B
+  rank: 40
+  signal_types:
+  - auction_closure
+  - selling_equipment
+  queries:
+  - layoff or closure notice at a manufacturing plant in [state]
+  yield:
+    runs: 0
+    signals: 0
+    last_signal: null
+  look_for: 'Two plays: the closing plant''s machinery enters the market, and its customers
+    need a new supplier.'

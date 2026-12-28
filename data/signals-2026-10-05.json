@@ -1,0 +1,52 @@
+[
+  {
+    "company": "Northwind Cabinetry (Springfield, ON)",
+    "signal_type": "expansion",
+    "region": "ON",
+    "date": "2026-09-28",
+    "company_type": "cabinet_maker",
+    "summary": "Breaking ground on a 90,000 sq ft plant, a stated $20M investment, to consolidate three sites. New floor space on this scale is filled with new lines.",
+    "url": "https://outlet-a.example.com/northwind-breaks-ground",
+    "source_id": "ca-trade-press-a"
+  },
+  {
+    "company": "Rivertown Wood Products (Rivertown, BC)",
+    "signal_type": "hiring_cnc",
+    "region": "BC",
+    "date": "2026-10-04",
+    "company_type": "manufacturer",
+    "summary": "Now recruiting two CNC operators and a maintenance technician - new evidence that the line upgrade is proceeding.",
+    "url": "https://jobs.example.com/rivertown-cnc",
+    "source_id": "ca-job-board-federal"
+  },
+  {
+    "company": "Rivertown Wood Products (Rivertown, BC)",
+    "signal_type": "capital_investment",
+    "region": "BC",
+    "date": "2026-09-20",
+    "company_type": "manufacturer",
+    "summary": "Confirmed a $4.5M line upgrade covering sawing, handling and moisture measurement, plus a new thermally modified product range.",
+    "url": "https://example.gov/awards/rivertown-wood",
+    "source_id": "ca-regional-dev-pacific"
+  },
+  {
+    "company": "Harbourview Furniture Co. (Harbourview, ATL)",
+    "signal_type": "selling_equipment",
+    "region": "ATL",
+    "date": "2026-10-01",
+    "company_type": "furniture_maker",
+    "summary": "A second outlet reports the same machinery listing. One event, two articles - the same_event_days window must recognise this as already reported rather than new news.",
+    "url": "https://outlet-b.example.com/harbourview-listing-repeat",
+    "source_id": "ca-trade-press-b"
+  },
+  {
+    "company": "Fairview Doors LLC (Fairview, US)",
+    "signal_type": "expansion",
+    "region": "US",
+    "date": "2026-10-02",
+    "company_type": "manufacturer",
+    "summary": "Announced a $120M facility and 400 jobs. Surfaced from a state commerce newsroom, not national trade press - the source class that three earlier runs had missed entirely.",
+    "url": "https://example.gov/newsroom/fairview-doors",
+    "source_id": "us-state-commerce-newsrooms"
+  }
+]

@@ -1,0 +1,23 @@
+Copyright (c) 2026 Hassan Torkaman. All rights reserved.
+
+This source code is published for ONE purpose: to let prospective employers,
+collaborators and reviewers read it and assess the author's engineering work.
+
+PERMITTED
+    Reading, reviewing and discussing this code.
+
+NOT PERMITTED without prior written permission from the copyright holder:
+    - copying, reproducing or redistributing this code, in whole or in part
+    - running or deploying it for any purpose
+    - using it, or any part of it, in any product, service or internal system
+    - modifying it or creating derivative works from it
+    - any commercial use of any kind
+
+No licence or right of use is granted by implication, estoppel or otherwise.
+Publication here does not place this work in the public domain and does not
+make it open source.
+
+All trade marks, company names and data referenced in this repository belong
+to their respective owners. All example data included here is fictional.
+
+To request permission for any use beyond reading: contact the copyright holder.

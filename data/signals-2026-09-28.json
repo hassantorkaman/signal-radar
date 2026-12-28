@@ -1,0 +1,122 @@
+[
+  {
+    "company": "Northwind Cabinetry (Springfield, ON)",
+    "signal_type": "expansion",
+    "region": "ON",
+    "date": "2026-09-28",
+    "company_type": "cabinet_maker",
+    "summary": "Breaking ground on a 90,000 sq ft plant, a stated $20M investment, to consolidate three sites. New floor space on this scale is filled with new lines.",
+    "url": "https://outlet-a.example.com/northwind-breaks-ground",
+    "source_id": "ca-trade-press-a"
+  },
+  {
+    "company": "Lakeside Millwork Ltd. (Lakeside, QC)",
+    "signal_type": "grant_award",
+    "region": "QC",
+    "date": "2026-09-26",
+    "company_type": "millwork_shop",
+    "summary": "Awarded $1M non-repayable toward a $2.6M modernization project. The award text names advanced manufacturing equipment and facility upgrades - a funding body has effectively pre-approved the spend.",
+    "url": "https://example.gov/awards/lakeside-millwork",
+    "source_id": "ca-regional-dev-quebec"
+  },
+  {
+    "company": "Lakeside Millwork Ltd. (Lakeside, QC)",
+    "signal_type": "hiring_cnc",
+    "region": "QC",
+    "date": "2026-09-29",
+    "company_type": "millwork_shop",
+    "summary": "Four postings in three weeks for CNC operators and a programmer. Multiple postings from one company is the signal; one is noise.",
+    "url": "https://jobs.example.com/lakeside-cnc-operator",
+    "source_id": "ca-job-board-federal"
+  },
+  {
+    "company": "Rivertown Wood Products (Rivertown, BC)",
+    "signal_type": "capital_investment",
+    "region": "BC",
+    "date": "2026-09-20",
+    "company_type": "manufacturer",
+    "summary": "Confirmed a $4.5M line upgrade covering sawing, handling and moisture measurement, plus a new thermally modified product range.",
+    "url": "https://example.gov/awards/rivertown-wood",
+    "source_id": "ca-regional-dev-pacific"
+  },
+  {
+    "company": "Harbourview Furniture Co. (Harbourview, ATL)",
+    "signal_type": "selling_equipment",
+    "region": "ATL",
+    "date": "2026-09-24",
+    "company_type": "furniture_maker",
+    "summary": "Listing a 2014 CNC router and an edgebander for sale. Shops rarely sell capacity they still need - this usually precedes replacement.",
+    "url": "https://auctions.example.com/harbourview-listing",
+    "source_id": "ca-auctions-industrial"
+  },
+  {
+    "company": "Prairie Panel Supply (Springfield, SK)",
+    "signal_type": "expansion",
+    "region": "SK",
+    "date": "2026-09-22",
+    "company_type": "distributor",
+    "summary": "Adding 140,000 sq ft of DISTRIBUTION space. Included deliberately as a test case: two valid signals, but the company does not machine material and can never buy a CNC router. company_fit demotes it.",
+    "url": "https://outlet-a.example.com/prairie-panel-expansion",
+    "source_id": "ca-trade-press-a"
+  },
+  {
+    "company": "Prairie Panel Supply (Springfield, SK)",
+    "signal_type": "capital_investment",
+    "region": "SK",
+    "date": "2026-09-25",
+    "company_type": "distributor",
+    "summary": "Acquired a regional competitor. Second signal for the same company - without the fit multiplier the sum alone would clear the HOT threshold.",
+    "url": "https://outlet-b.example.com/prairie-panel-acquisition",
+    "source_id": "ca-trade-press-b"
+  },
+  {
+    "company": "Oakdale Components (Oakdale, AB)",
+    "signal_type": "competitor_install_base",
+    "region": "AB",
+    "date": "2026-09-27",
+    "company_type": "manufacturer",
+    "summary": "Public plant tour photographs show a competitor's machining centre on the main line. A displacement opportunity, not a cold prospect.",
+    "url": "https://outlet-a.example.com/oakdale-plant-tour",
+    "source_id": "ca-trade-press-a"
+  },
+  {
+    "company": "Provincial manufacturing fund renewed - $30M, equipment eligible",
+    "signal_type": "funding_program",
+    "region": "BC",
+    "date": "2026-09-18",
+    "company_type": "government",
+    "summary": "The province added $30M to its manufacturing fund and gave the wood sector priority consideration. The fund explicitly covers equipment and technology. The best reason to call every open opportunity in that region this week.",
+    "url": "https://news.gov.example.ca/manufacturing-fund-renewed",
+    "source_id": "ca-prov-bc"
+  },
+  {
+    "company": "Immediate expensing proposed for capital investment",
+    "signal_type": "funding_program",
+    "region": "CA",
+    "date": "2026-09-23",
+    "company_type": "government",
+    "summary": "A proposed federal measure would let buyers write off the full cost of qualifying machinery in the year of purchase. Still a proposal, not enacted law - but it changes the arithmetic of every quote.",
+    "url": "https://news.gov.example.ca/immediate-expensing",
+    "source_id": "ca-prov-ontario"
+  },
+  {
+    "company": "Regional machinery show - October showcase",
+    "signal_type": "funding_program",
+    "region": "ON",
+    "date": "2026-09-16",
+    "company_type": "association",
+    "summary": "Four-day showcase across eight member showrooms, three weeks out. The natural reason to invite every open opportunity in the region.",
+    "url": "https://association.example.com/october-showcase",
+    "source_id": "ca-machinery-association"
+  },
+  {
+    "company": "Furniture manufacturing sales - monthly release",
+    "signal_type": "other",
+    "region": "CA",
+    "date": "2026-09-30",
+    "company_type": "association",
+    "summary": "Sector sales rose 5% month over month but remain 3.4% below the same month last year. Included as a test case: this is a statistic with nobody to call, and context_company_types must keep it out of the ranked list no matter how it scores.",
+    "url": "https://manufacturers.example.com/monthly-sales",
+    "source_id": "ca-manufacturers-association"
+  }
+]

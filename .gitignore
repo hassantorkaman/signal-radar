@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+.DS_Store
+.idea/
+.vscode/
+
+# Generated at runtime. The two synthetic signal files in data/ are committed
+# on purpose so the demo runs from a fresh clone; everything the pipeline
+# produces from them is not.
+reports/
+data/history.json
+data/feedback.json
+data/manifest-*.json
+data/discovery-state.json
+data/outcomes-*.json
+data/signals-*-rejected.json
+
+# Keep live data and release audit inputs local.
+.private/
+.env.*
+*.pem
+*.key
+data/signals-*.json
+!data/signals-2026-09-28.json
+!data/signals-2026-10-05.json

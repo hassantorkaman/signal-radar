@@ -1,0 +1,285 @@
+# =============================================================================
+# SIGNAL RADAR - example configuration
+# =============================================================================
+# Everything that decides what the system looks for, how it scores what it finds
+# and how it reports it lives here. No scoring logic is hard-coded.
+#
+# This example is set up for a vendor selling CNC machinery to wood-product
+# manufacturers in Canada. The domain is an example, not a limit: the same
+# pipeline runs for any capital-equipment market where buying intent shows up in
+# public records. Change the signal weights, the regions and the source registry
+# and the rest follows.
+# =============================================================================
+
+model: claude-sonnet-5
+max_searches_per_run: 12
+lookback_days: 90
+
+market: CA
+country: CA
+
+# -----------------------------------------------------------------------------
+# REGION WEIGHTING
+# -----------------------------------------------------------------------------
+# A lead in a territory you serve well is worth more than the same lead where you
+# have no technician within a day's drive. Keys are quoted deliberately: YAML
+# parses a bare ON as the boolean true and NO as false, which silently corrupts
+# any config that uses two-letter region codes.
+# -----------------------------------------------------------------------------
+regions:
+  boosts:
+    "ON": 1.0
+    "QC": 1.0
+    "BC": 0.9
+    "AB": 0.9
+    "MB": 0.85
+    "SK": 0.85
+    "ATL": 0.85
+    "CA": 0.8        # national - no specific region
+
+# -----------------------------------------------------------------------------
+# SIGNAL WEIGHTS
+# -----------------------------------------------------------------------------
+# What each kind of public event is worth as evidence of buying intent.
+#
+# The ordering is the opinionated part. An expansion is near the top because new
+# floor space has to be filled with something. A grant award ranks high when the
+# award text names equipment, because a funding body has effectively pre-approved
+# the purchase. A funding programme scores low on purpose: it is real information
+# but it describes a market, not a company, and the reporting layer lifts it into
+# its own section rather than letting weight do that job.
+# -----------------------------------------------------------------------------
+signal_weights:
+  expansion: 30               # new plant, new building, new floor space
+  capital_investment: 28      # stated spend, acquisition, new line
+  grant_award: 26             # funding received, especially naming equipment
+  hiring_cnc: 20              # recruiting machine operators or programmers
+  own_install_base: 20        # our brand changing hands at auction
+  competitor_install_base: 20 # a competitor's machine in a shop - displacement
+  selling_equipment: 18       # listing used machinery - often precedes upgrade
+  auction_closure: 12         # liquidation; track who buys the assets
+  funding_program: 8          # market-wide; reported as a lever, not a lead
+  other: 5
+
+# -----------------------------------------------------------------------------
+# COMPANY FIT MULTIPLIER
+# -----------------------------------------------------------------------------
+# The difference between a company that MAKES things and one that SELLS to
+# companies that do.
+#
+# This exists because of a real failure. A hardware distributor expanding a
+# warehouse produced two valid signals in one week, cleared the HOT threshold on
+# the sum, and sat at the top of the report for three consecutive weeks. It does
+# not machine material and will never buy a CNC router. Meanwhile a cabinet maker
+# whose manager had publicly said they were accelerating equipment purchases
+# ranked below it.
+#
+# Weighting signal types could not fix that, because the signals themselves were
+# genuine. What was missing was any notion of whether the company could ever be a
+# customer. With the multiplier applied that distributor fell from 30.0 (HOT) to
+# 10.5 (MONITOR) and every genuine manufacturer held its score.
+#
+# A missing company_type defaults to 0.70 - penalised until a human classifies
+# it, rather than silently treated as a perfect fit.
+# -----------------------------------------------------------------------------
+company_fit:
+  manufacturer: 1.0
+  millwork_shop: 1.0
+  furniture_maker: 1.0
+  cabinet_maker: 1.0
+  contract_manufacturer: 1.0
+  component_producer: 0.85    # buys machinery, narrower product range
+  distributor: 0.35           # sells to our customers; does not machine material
+  supplier: 0.35
+  association: 0.15           # context only, never a lead
+  government: 0.15            # context only, never a lead
+  unknown: 0.70
+
+# -----------------------------------------------------------------------------
+# NEVER A LEAD
+# -----------------------------------------------------------------------------
+# The company types above that can never enter the ranking, enforced at render
+# time rather than only at scoring time.
+#
+# Why both: the multiplier above pushed a national statistics release down to 0.6
+# points, and the report printed it anyway under the heading "Ranked leads",
+# because a low score and an excluded row are different things. A reader who sees
+# a sector statistic listed as a lead stops trusting the whole list, correctly.
+# Penalising is not excluding.
+# -----------------------------------------------------------------------------
+context_company_types: [government, association]
+
+# Name shapes that describe a statistic or a programme rather than a business.
+# Checked at collection so a non-company never reaches a report at all.
+non_company_patterns:
+  - "sales rise"
+  - "survey results"
+  - "roles, various"
+  - "price index"
+
+# -----------------------------------------------------------------------------
+# RECENCY DECAY
+# -----------------------------------------------------------------------------
+# Age in days -> multiplier. A 90-day-old groundbreaking is not a live lead; by
+# then the equipment decision has usually been made. The cliff at 90 days is
+# deliberate and visible in the report, so a lead crossing it is seen to decay
+# rather than quietly disappearing.
+# -----------------------------------------------------------------------------
+recency_decay:
+  7: 1.0
+  30: 0.8
+  90: 0.5
+  9999: 0.3
+
+tiers:
+  hot: 30       # call this week
+  watch: 15     # queue for outreach
+
+multi_signal_bonus: 10
+
+
+# -----------------------------------------------------------------------------
+# DIRECT FETCH OF SOURCE LISTINGS
+# -----------------------------------------------------------------------------
+# Before calling the model, retrieve the listing page of every `access: fetch`
+# source and hand the model what those sources actually published.
+#
+# This closes a gap that survived weeks of use: `access` was metadata nothing
+# acted on, so every source went through the model's search tool regardless.
+# Search surfaces what is well indexed, which skews older and more heavily
+# linked - a live run returned four companies, all already reported, none newer
+# than six weeks, on a day the listings carried five new ones.
+#
+# Fetching is mechanical and belongs in code; judging whether an item is a
+# buying signal needs the model. Previously the model did both and did the first
+# one badly. A source that blocks the fetch still reaches the model via search,
+# so a block degrades quality rather than losing the source.
+# -----------------------------------------------------------------------------
+fetch_sources: true
+fetch_window_days: 45
+
+# -----------------------------------------------------------------------------
+# HISTORY LEDGER AND NOVELTY DETECTION
+# -----------------------------------------------------------------------------
+# Every run is recorded, and each company is classified against that record:
+#
+#   NEW      never reported before         -> main ranking
+#   UPDATED  reported before, new news     -> main ranking, marked, new item named
+#   OPEN     reported before, nothing new  -> separate section at the end
+#
+# Without this the weekly report silently recycles itself. Measured across two
+# real reports before it existed: 36% of one week's companies and 44% of
+# another's were repeats of the previous week that nobody had noticed.
+#
+# same_event_days - a signal counts as already reported when its URL matches, OR
+# when the signal type and region match and the event dates fall within this
+# window. The second rule exists because one project was found through two
+# different trade outlets eight days apart: different URL, different date, one
+# event. Without the window that reads as new news.
+# -----------------------------------------------------------------------------
+history:
+  enabled: true
+  ledger: data/history.json
+  same_event_days: 14
+
+# -----------------------------------------------------------------------------
+# SOURCE DATABASE
+# -----------------------------------------------------------------------------
+# Runs query a defined source set, selected deterministically from the run date,
+# and write a manifest of exactly which sources and queries ran.
+#
+#   python3 run.py --plan              what this run would query, before running
+#   python3 run.py --sources           the registry with per-source yield
+#   python3 run.py --discover --now    look for new sources now
+#   python3 run.py --review-sources    approve or reject what discovery queued
+# -----------------------------------------------------------------------------
+search_registry: sources/registry.yaml
+industries: [wood]
+
+search:
+  # No single source may contribute more than this many queries. One job board
+  # carried four query patterns and, uncapped, took four of twenty queries for
+  # the weakest signal type in the model while an authoritative awards database
+  # got none.
+  per_source_cap: 2
+
+discovery:
+  interval_days: 30
+  max_searches: 20
+  # Discovery writes finds as status: candidate. Weekly runs read status:
+  # approved only, so a candidate is inert until a human approves it. Set true to
+  # auto-approve government domains and cut the review burden - at the cost of
+  # the human gate.
+  auto_promote_gov: false
+
+# -----------------------------------------------------------------------------
+# MARKET LEVERS  (reporting only - changes no score)
+# -----------------------------------------------------------------------------
+# Some signals describe the whole market rather than one company: a tax change, a
+# funding programme opening, a trade show. They score low correctly, and under a
+# straight ranking they sink to the bottom where nobody reads them.
+#
+# The fix is placement, not weight. Raising the weight would mix market news in
+# among real companies; this lifts it into its own section above the ranking. A
+# company with a lever signal AND a genuine buying signal stays in the ranking,
+# so a lever can never hide a real lead.
+# -----------------------------------------------------------------------------
+market_levers:
+  enabled: true
+  signal_types: [funding_program]
+  heading: "Market levers this week"
+  note: >
+    Items affecting every prospect rather than one company - funding programmes,
+    tax measures, trade shows. They score low by design but are often the best
+    reason to call an open opportunity this week.
+
+# -----------------------------------------------------------------------------
+# OUTCOME VALIDATION  (closed-loop measurement)
+# -----------------------------------------------------------------------------
+# Looks BACKWARDS at companies flagged in previous weeks and searches for public
+# evidence that they actually bought, issued an RFQ, or moved the project on.
+#
+#   python3 run.py --validate-outcomes
+#
+# Read the caveat before quoting any number. Most equipment purchases are never
+# announced publicly, so the measured rate is a FLOOR. Report it as "at least N%
+# demonstrably acted", never as "only N% bought". The module refuses to present
+# it any other way.
+# -----------------------------------------------------------------------------
+outcome_validation:
+  enabled: true
+  lookback_days: 90
+  max_searches_per_run: 25
+  exclude_signal_types: [funding_program, other]
+  exclude_company_types: [government, association]
+  # Name fragments identifying an aggregate or an event rather than a company
+  # anyone can research. Found by running the first roster: an entry like
+  # "operator roles, various" has nobody to look up.
+  exclude_company_patterns:
+    - "roles, various"
+    - "cohort"
+    - "various locations"
+    - "tariff regime"
+
+suggested_actions:
+  expansion: "Call within 48h - congratulate on the expansion, offer a line-layout consult and demo."
+  capital_investment: "Reach the operations lead - new capital means a shortlist is forming now."
+  grant_award: "Reference the programme and its deadline; structure a quote that qualifies."
+  hiring_cnc: "They are adding capacity - pitch throughput per operator, invite to a demo."
+  own_install_base: "Our machine is changing hands. Find the buyer: they need parts, service and training."
+  competitor_install_base: >
+    A competitor's machine in this shop. Do not lead with rip-and-replace - find
+    out how old the line is, what it cannot do, and where the bottleneck is.
+    Displacement happens at capacity limits and service renewal, not on price.
+  selling_equipment: "Often precedes replacement. Ask what is replacing it."
+  auction_closure: "Identify the winning bidders - they become parts and service prospects."
+  funding_program: "Use as a timing lever with every open opportunity in that region."
+  other: "Review manually."
+
+# Fallback free-text topics, used only when no source registry is configured.
+queries:
+  - "Manufacturer announcing plant expansion, new facility or major investment (last 30 days)"
+  - "Shops hiring CNC operators or machine programmers - identify the companies (last 30 days)"
+  - "Machinery auctions or plant liquidations (upcoming or last 30 days)"
+  - "Used CNC machinery listed for sale by manufacturers (who is selling, last 30 days)"
+  - "Grants or government funding awarded to manufacturers for automation (last 60 days)"

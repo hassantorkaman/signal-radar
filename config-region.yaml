@@ -1,0 +1,230 @@
+# =============================================================================
+# SIGNAL RADAR - single-region scope
+# =============================================================================
+# Same market as config-us.yaml, scoped to one region. Demonstrates the region
+# filter, which does three things rather than one:
+#
+#   1. drops sources scoped to other regions, keeping national ones
+#   2. names the region in every query that has a region placeholder - and
+#      appends it to those that do not
+#   3. drops collected signals from outside the selection
+#
+# Point 3 was a fix, not the original behaviour. The filter first scoped only
+# collection, so re-scoring a market-wide file with one region selected still
+# returned companies from four others. Asking for one region and getting four is
+# not a defensible answer.
+#
+# Cadence note: a single region is thin. Grants and expansions are infrequent per
+# region, so a weekly single-region run is dominated by hiring signals - the
+# weakest type in the model. Run this monthly; run the full market weekly.
+# =============================================================================
+
+regions_filter: ["NC"]
+
+# A second market is not the first one with the region list swapped. This config
+# exists to show what genuinely has to change, and why.
+#
+# Three substantive differences from config.yaml:
+#
+#   1. SCORING METHOD. The Canadian model sums every signal at full weight. That
+#      is unbounded: any company with two signals clears the HOT threshold
+#      regardless of how weak either one is. With a larger market and more signals
+#      per company that breaks immediately, so this market uses diminishing
+#      returns - strongest signal at full weight, everything else at half.
+#
+#   2. NORMALISED DISPLAY SCORES. Raw points are not comparable between markets
+#      because the weight tables differ. `display_max` normalises to 0-100 so a
+#      salesperson reading both reports is comparing like with like.
+#
+#   3. DIFFERENT SIGNAL VOCABULARY. Reshoring commitments and approved tax
+#      incentives are strong, frequent, publicly documented signals in this market
+#      and barely exist in the other. A single shared weight table would have to
+#      average them away.
+#
+# The pipeline itself is unchanged. That is the test of whether the configuration
+# boundary was drawn in the right place.
+# =============================================================================
+
+model: claude-sonnet-5
+max_searches_per_run: 15
+lookback_days: 90
+
+market: NC
+country: US
+
+# -----------------------------------------------------------------------------
+# REGION WEIGHTING
+# -----------------------------------------------------------------------------
+# A small illustrative set. In production this is driven by territory coverage and
+# historical win rate, not by market size - a state with no service technician
+# within a day's drive is worth less than its manufacturing GDP suggests.
+#
+# Note "CA" here means California, not Canada. The two markets never share a
+# config, which is exactly why they never share a region namespace either.
+# -----------------------------------------------------------------------------
+regions:
+  boosts:
+    "NC": 1.0
+    "IN": 0.95
+    "TX": 0.9
+    "GA": 0.9
+    "PA": 0.85
+    "OH": 0.85
+    "TN": 0.85
+    "VA": 0.8
+    "SC": 0.8
+    "MI": 0.8
+    "WI": 0.75
+    "CA": 0.75
+    "US": 0.7        # national - no specific state
+
+# -----------------------------------------------------------------------------
+# SIGNAL WEIGHTS
+# -----------------------------------------------------------------------------
+# reshoring_commitment outranks a plain expansion: a company moving production
+# back onshore is building a line from nothing, on a published timetable, usually
+# with an incentive package attached. That is the strongest documented intent
+# available in this market.
+#
+# tax_incentive_approved is deliberately below grant_award. An approved incentive
+# means the project cleared a board; equipment is normally 3-9 months out. Useful,
+# but earlier in the cycle than money already awarded.
+# -----------------------------------------------------------------------------
+signal_weights:
+  reshoring_commitment: 32
+  expansion: 30
+  capital_investment: 28
+  grant_award: 26
+  tax_incentive_approved: 24
+  hiring_cnc: 20
+  own_install_base: 20
+  competitor_install_base: 20
+  selling_equipment: 18
+  warn_closure: 14
+  auction_closure: 12
+  funding_program: 8
+  other: 5
+
+company_fit:
+  manufacturer: 1.0
+  millwork_shop: 1.0
+  furniture_maker: 1.0
+  cabinet_maker: 1.0
+  contract_manufacturer: 1.0
+  component_producer: 0.85
+  distributor: 0.35
+  supplier: 0.35
+  association: 0.15
+  government: 0.15
+  unknown: 0.70
+
+context_company_types: [government, association]
+
+# -----------------------------------------------------------------------------
+# SCORING METHOD
+# -----------------------------------------------------------------------------
+#   sum          strongest + every other signal at full weight
+#   diminishing  strongest + every other signal at secondary_weight
+#
+# Worked example on the same real company, a distributor with two valid signals:
+#   straight sum                     50.6  HOT
+#   with diminishing returns         38.8  HOT
+#   with diminishing + company fit   18.8  WATCH
+#
+# Both changes were needed. Diminishing returns stops two weak signals from
+# manufacturing a hot lead; the fit multiplier stops a company that cannot buy
+# from appearing at all. Neither alone was sufficient.
+#
+# display_max is the raw score treated as 100. Set it near the realistic ceiling
+# for the market, not the theoretical maximum, or every real lead scores single
+# digits and the scale stops communicating anything.
+# -----------------------------------------------------------------------------
+scoring:
+  method: diminishing
+  secondary_weight: 0.5
+  multi_signal_bonus: 8
+  display_max: 55
+
+# -----------------------------------------------------------------------------
+# RECENCY DECAY
+# -----------------------------------------------------------------------------
+# Steeper than the other market. Projects here are announced earlier relative to
+# the purchase decision and move faster afterwards, so a 60-day-old announcement
+# is further through its buying cycle than the same age elsewhere.
+# -----------------------------------------------------------------------------
+recency_decay:
+  7: 1.0
+  30: 0.75
+  60: 0.5
+  90: 0.3
+  9999: 0.15
+
+tiers:
+  hot: 30
+  watch: 15
+
+history:
+  enabled: true
+  ledger: data/history.json
+  same_event_days: 14
+
+search_registry: sources/registry.yaml
+industries: [wood]
+
+search:
+  per_source_cap: 2
+
+discovery:
+  interval_days: 30
+  max_searches: 20
+  auto_promote_gov: false
+
+market_levers:
+  enabled: true
+  signal_types: [funding_program]
+  heading: "Market levers this week"
+  note: >
+    Items affecting every prospect rather than one company - funding programmes,
+    tax measures, trade shows. They score low by design but are often the best
+    reason to call an open opportunity this week.
+
+outcome_validation:
+  enabled: true
+  lookback_days: 90
+  max_searches_per_run: 25
+  exclude_signal_types: [funding_program, other]
+  exclude_company_types: [government, association]
+  exclude_company_patterns:
+    - "roles, various"
+    - "cohort"
+    - "various locations"
+
+suggested_actions:
+  reshoring_commitment: >
+    Building a line from nothing, on a published timetable. Get in before the
+    specification is written.
+  expansion: "Call within 48h - congratulate, offer a line-layout consult and demo."
+  capital_investment: "Reach the operations lead - a shortlist is forming now."
+  grant_award: "Reference the programme and deadline; structure a quote that qualifies."
+  tax_incentive_approved: >
+    Early. The incentive is approved but equipment is 3-9 months out. Open a
+    relationship rather than quoting.
+  hiring_cnc: "Adding capacity - pitch throughput per operator, invite to a demo."
+  own_install_base: "Our machine changing hands. Find the buyer: parts, service, training."
+  competitor_install_base: >
+    A competitor's machine in this shop. Find out how old the line is and where
+    the bottleneck is. Displacement happens at capacity limits, not on price.
+  selling_equipment: "Often precedes replacement. Ask what is replacing it."
+  warn_closure: >
+    Two plays: the closing plant's machinery enters the market, and its customers
+    need a new supplier.
+  auction_closure: "Identify the winning bidders - they become service prospects."
+  funding_program: "Use as a timing lever with every open opportunity in that region."
+  other: "Review manually."
+
+queries:
+  - "Manufacturer announcing a new plant, expansion or reshored production line"
+  - "State commerce or governor announcement naming a manufacturer and a jobs figure"
+  - "Approved tax incentive or industrial revenue bond for a manufacturing facility"
+  - "WARN layoff or plant closure notice at a manufacturer"
+  - "Machinery auction or plant liquidation"

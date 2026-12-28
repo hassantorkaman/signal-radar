@@ -1,0 +1,92 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.10 is the floor the code actually targets; 3.12 catches anything
+        # deprecated out from under it.
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        # requirements.txt is PyYAML only, which also proves the file is enough
+        # to run everything CI runs. The API client lives in
+        # requirements-live.txt and is never installed here: CI has no API key
+        # and should not have one.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Novelty detection and ledger tests
+        run: python tests/test_history.py
+
+      - name: Source governance, determinism and feedback tests
+        run: python tests/test_search.py
+
+      - name: Fetch stage - dates, feeds and the relevance filter
+        # No network: the parsers and the filter are tested against captured
+        # output. Added after a fetch "succeeded" and returned fifteen items
+        # about road closures and vaccines.
+        run: python tests/test_fetcher.py
+
+      - name: Process fit, citation verification and report screening
+        # The three checks that each shipped a wrong lead to the top of a
+        # report: a company scored on what it IS rather than what it MAKES, a
+        # row citing a different company's article, and a demoted row left
+        # sitting in the ranking anyway.
+        run: python tests/test_fit_and_citations.py
+
+      - name: CLI entry points
+        # Every flag, run as a subprocess the way a user runs it. Added after
+        # --show-prompt shipped broken: 132 unit tests passed because not one of
+        # them invoked the program itself.
+        run: python tests/test_cli_smoke.py
+
+      - name: End-to-end on synthetic data
+        # Proves the pipeline runs from a clean checkout, not just that the units
+        # pass. Week two exercises novelty detection against week one, so a
+        # regression in the ledger shows up here even if the unit tests do not.
+        run: |
+          python run.py --offline data/signals-2026-09-28.json
+          python run.py --offline data/signals-2026-10-05.json
+          python run.py --console
+
+      - name: Second market and region scoping
+        run: |
+          python run.py --config config-us.yaml --plan --as-of 2026-09-28
+          python run.py --offline data/signals-2026-09-28.json --regions ON,QC
+
+      - name: Search determinism
+        # The same date against the same registry must produce byte-identical
+        # queries. This is the property the whole source-governance design rests
+        # on, so it is checked in CI rather than trusted.
+        run: |
+          python - <<'PY'
+          import json, yaml
+          from radar import search
+          cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
+          seen = set()
+          for _ in range(5):
+              reg = search.load()
+              qs = search.expand(search.select(reg, cfg, "2026-09-28"), cfg, "2026-09-28")
+              seen.add(json.dumps([q["query"] for q in qs]))
+          assert len(seen) == 1, f"non-deterministic: {len(seen)} distinct query sets"
+          print("5 runs, 1 query set - deterministic")
+          PY
+
+      - name: Verify public release surface
+        run: python scripts/check_public_surface.py
