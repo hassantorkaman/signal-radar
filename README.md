@@ -78,7 +78,7 @@ The second fictional week introduces new information and repeats some previously
 ## Quality and operational boundaries
 
 - Five existing offline test suites cover 315 checks: source governance, deterministic planning, retrieval parsers, history, scoring, fit, citations and CLI smoke coverage.
-- CI exercises Python 3.10 and 3.12 and the two-week synthetic demonstration.
+- CI exercises Python 3.10 and 3.12 and the two-week synthetic demonstration. The [public release guard](docs/PUBLIC_RELEASE.md) audits identifiers, credentials, fixtures and private paths using a private inventory outside source control.
 - The sample source registry has 18 illustrative entries. Actual live coverage, source availability and budget depend on configuration and provider access.
 - Query budgets bound planned search requests; they do not guarantee monetary spend. There is no validated live cost or ROI claim in this edition.
 - Accessible pages can be checked for distinctive company-name tokens; blocked pages remain unverified rather than treated as confirmed matches.
